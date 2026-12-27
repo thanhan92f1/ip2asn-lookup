@@ -1,0 +1,12 @@
+/build*/
+/cmake-build-*/
+/dist/
+/.zig-work/
+/.cache/
+compile_commands.json
+*.bin
+*.o
+*.obj
+*.exe
+.vscode/
+.idea/
