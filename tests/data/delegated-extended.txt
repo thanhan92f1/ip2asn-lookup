@@ -1,0 +1,11 @@
+# Synthetic RIR statistics file using documentation address space only.
+2.3|ripencc|20261227|6|19700101|20261227|+0000
+ripencc|*|asn|*|1|summary
+ripencc|*|ipv4|*|4|summary
+ripencc|*|ipv6|*|1|summary
+ripencc|NL|asn|64496|1|20100101|allocated|example-org-1
+ripencc|NL|ipv4|192.0.2.0|256|20100101|allocated|example-org-1
+ripencc|DE|ipv4|198.51.100.0|128|20120101|assigned|example-org-2
+ripencc|DE|ipv4|198.51.100.128|96|20120101|assigned|example-org-2
+ripencc|ZZ|ipv4|203.0.113.0|256||available|
+ripencc|NL|ipv6|2001:db8::|32|20100101|allocated|example-org-1
