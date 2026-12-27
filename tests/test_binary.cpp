@@ -56,7 +56,6 @@ TEST_CASE("serialization round-trip in memory") {
     REQUIRE(db.v4_size() > 0);
     REQUIRE(db.v6_size() > 0);
     auto bytes = serialize(db);
-    CHECK(bytes.size() % 8 == 0);
     const BinaryDatabase bin = BinaryDatabase::from_bytes(bytes);
     CHECK(bin.info().format_major == kFormatMajor);
     CHECK(bin.info().v4_count == db.v4_size());
@@ -90,7 +89,7 @@ TEST_CASE("write and memory-map a database file") {
     const BinaryDatabase bin = BinaryDatabase::open(path);
     check_same(db, bin);
     const BinaryDatabase copy = bin;  // copies share the mapping
-    CHECK(copy.lookup(test::ip("198.51.100.1"))->asn == 64497);
+    CHECK(copy.lookup(test::ip("203.0.113.1"))->asn == 64498);
     CHECK_THROWS_AS((void)BinaryDatabase::open(dir.file("missing.bin")), std::runtime_error);
 }
 

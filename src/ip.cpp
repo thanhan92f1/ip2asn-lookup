@@ -121,7 +121,6 @@ std::optional<U128> parse_ipv6(std::string_view s) {
             if (!v4) return std::nullopt;
             groups[static_cast<std::size_t>(count++)] = static_cast<std::uint16_t>(*v4 >> 16U);
             groups[static_cast<std::size_t>(count++)] = static_cast<std::uint16_t>(*v4 & 0xFFFFU);
-            i = j;
             break;
         }
 
@@ -134,10 +133,7 @@ std::optional<U128> parse_ipv6(std::string_view s) {
         }
         groups[static_cast<std::size_t>(count++)] = static_cast<std::uint16_t>(value);
 
-        if (j == s.size()) {
-            i = j;
-            break;
-        }
+        if (j == s.size()) break;
         // s[j] == ':'
         if (j + 1 < s.size() && s[j + 1] == ':') {
             if (gap >= 0) return std::nullopt;
@@ -157,11 +153,10 @@ std::optional<U128> parse_ipv6(std::string_view s) {
     if (gap < 0) {
         full = groups;
     } else {
-        const int tail = count - gap;
-        for (int k = 0; k < gap; ++k) full[static_cast<std::size_t>(k)] = groups[static_cast<std::size_t>(k)];
-        for (int k = 0; k < tail; ++k) {
-            full[static_cast<std::size_t>(8 - tail + k)] = groups[static_cast<std::size_t>(gap + k)];
-        }
+        const auto head = static_cast<std::size_t>(gap);
+        const auto tail = static_cast<std::size_t>(count - gap);
+        for (std::size_t k = 0; k < head; ++k) full[k] = groups[k];
+        for (std::size_t k = 0; k < tail; ++k) full[8 - tail + k] = groups[head + k];
     }
 
     U128 out;
