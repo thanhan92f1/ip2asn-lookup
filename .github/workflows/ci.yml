@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "wip/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: linux (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc
+            cxx: g++
+            cmake_args: ""
+          - name: clang
+            cxx: clang++
+            cmake_args: ""
+          - name: gcc, no zlib
+            cxx: g++
+            cmake_args: -DIP2ASN_WITH_ZLIB=OFF
+          - name: clang, ASan + UBSan
+            cxx: clang++
+            cmake_args: -DIP2ASN_SANITIZE=ON
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build zlib1g-dev
+      - name: Configure
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DIP2ASN_WERROR=ON
+          ${{ matrix.cmake_args }}
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        env:
+          ASAN_OPTIONS: detect_leaks=1:strict_string_checks=1
+          UBSAN_OPTIONS: print_stacktrace=1
+        run: ctest --test-dir build --output-on-failure
+      - name: Smoke test the CLI
+        if: matrix.cmake_args == ''
+        run: scripts/smoke-test.sh build/ip2asn
+
+  windows:
+    name: windows (MSVC)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -DIP2ASN_WERROR=ON
+      - name: Build
+        run: cmake --build build --config Release
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: CLI round-trip
+        shell: bash
+        run: |
+          exe=build/Release/ip2asn.exe
+          "$exe" version
+          "$exe" build -o db.bin tests/data/iptoasn-combined.tsv
+          "$exe" lookup -d db.bin 192.0.2.1 2001:db8::1 | tee out.tsv
+          grep -q $'^192.0.2.1\t64496' out.tsv
+
+  lint:
+    name: clang-tidy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang clang-tidy ninja-build zlib1g-dev
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DIP2ASN_BUILD_TESTS=OFF
+      - name: clang-tidy
+        run: clang-tidy --version && clang-tidy -p build --quiet src/*.cpp
+
+  cross:
+    name: cross-compile (zig)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: 0.13.0
+      - name: Build linux, macOS and Windows binaries
+        run: |
+          scripts/zig-build.sh x86_64-linux-musl out/linux-amd64
+          scripts/zig-build.sh aarch64-macos out/darwin-arm64
+          scripts/zig-build.sh x86_64-windows-gnu out/windows-amd64
+          file out/*/ip2asn*
+      - name: Smoke test the static linux binary
+        run: scripts/smoke-test.sh out/linux-amd64/ip2asn
+
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks 8.30.1
+        run: |
+          curl -fsSL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan
+        run: ./gitleaks git --no-banner --redact -v .

@@ -1,0 +1,8 @@
+192.0.2.0	192.0.2.127	64496	US	EXAMPLE-NET-A Example Networks
+192.0.2.128	192.0.2.255	0	None	Not routed
+198.51.100.0	198.51.100.255	64497	DE	EXAMPLE-NET-B Example GmbH
+203.0.113.0	203.0.113.63	64498	JP	EXAMPLE-NET-C
+203.0.113.64	203.0.113.255	64496	US	EXAMPLE-NET-A Example Networks
+2001:db8::	2001:db8:0:ffff:ffff:ffff:ffff:ffff	64499	NL	EXAMPLE-V6-A
+2001:db8:1::	2001:db8:1:ffff:ffff:ffff:ffff:ffff	64496	US	EXAMPLE-NET-A Example Networks
+2001:db8:2::	2001:db8:2:ffff:ffff:ffff:ffff:ffff	0	None	Not routed
